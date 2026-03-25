@@ -21,6 +21,9 @@ LUAMOD_API int (luaopen_base) (lua_State *L);
 #define LUA_LOADLIBK	(LUA_GLIBK << 1)
 LUAMOD_API int (luaopen_package) (lua_State *L);
 
+#define LUA_CACHELIB
+LUAMOD_API int (luaopen_cache) (lua_State *L);
+LUALIB_API void (luaL_initcodecache) (void);
 
 #define LUA_COLIBNAME	"coroutine"
 #define LUA_COLIBK	(LUA_LOADLIBK << 1)

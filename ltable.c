@@ -276,6 +276,9 @@ static int equalkey (const TValue *k1, const Node *n2, int deadok) {
         return fvalue(k1) == fvalueraw(keyval(n2));
       case ctb(LUA_VLNGSTR):
         return luaS_eqstr(tsvalue(k1), keystrval(n2));
+      case ctb(LUA_VSHRSTR):
+        /* short strings can be from other VM */
+        return eqshrstr(tsvalue(k1), keystrval(n2));
       default:
         return gcvalue(k1) == gcvalueraw(keyval(n2));
     }
@@ -913,6 +916,8 @@ static void newcheckedkey (Table *t, const TValue *key, TValue *value) {
 
 static void luaH_newkey (lua_State *L, Table *t, const TValue *key,
                                                  TValue *value) {
+  if (l_unlikely(isshared(t)))
+    luaG_runerror(L, "attempt to change a shared table");
   if (!ttisnil(value)) {  /* do not insert nil values */
     int done = insertkey(t, key, value);
     if (!done) {  /* could not find a free place? */
@@ -1154,6 +1159,8 @@ int luaH_pset (Table *t, const TValue *key, TValue *val) {
 void luaH_finishset (lua_State *L, Table *t, const TValue *key,
                                     TValue *value, int hres) {
   lua_assert(hres != HOK);
+  if (l_unlikely(isshared(t)))
+    luaG_runerror(L, "attempt to change a shared table");
   if (hres == HNOTFOUND) {
     TValue aux;
     if (l_unlikely(ttisnil(key)))
@@ -1205,6 +1212,8 @@ void luaH_set (lua_State *L, Table *t, const TValue *key, TValue *value) {
 */
 void luaH_setint (lua_State *L, Table *t, lua_Integer key, TValue *value) {
   unsigned ik = ikeyinarray(t, key);
+  if (l_unlikely(isshared(t)))
+    luaG_runerror(L, "attempt to change a shared table");
   if (ik > 0)
     obj2arr(t, ik - 1, value);
   else {

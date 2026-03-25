@@ -20,7 +20,9 @@
 #include "lobject.h"
 #include "lstate.h"
 #include "lstring.h"
+#include "atomic.h"
 
+static ATOM_SIZET STRID = 0;
 
 /*
 ** Maximum size for string table.
@@ -49,6 +51,28 @@ int luaS_eqstr (TString *a, TString *b) {
           (memcmp(s1, s2, len1) == 0));  /* equal contents */
 }
 
+int luaS_eqshrstr (TString *a, TString *b) {
+  int r;
+  ls_byte len = a->shrlen;
+  r = len == b->shrlen && (memcmp(getshrstr(a), getshrstr(b), len) == 0);
+  if (r) {
+    if (a->id < b->id) {
+      a->id = b->id;
+    } else {
+      b->id = a->id;
+    }
+  }
+  return r;
+}
+
+void luaS_share (TString *ts) {
+  if (ts == NULL || isshared(ts))
+    return;
+  if (ts->tt == LUA_VLNGSTR)
+    luaS_hashlongstr(ts);
+  makeshared(ts);
+  ts->id = ATOM_FDEC(&STRID)-1;
+}
 
 static unsigned luaS_hash (const char *str, size_t l, unsigned seed) {
   unsigned int h = seed ^ cast_uint(l);
@@ -172,6 +196,7 @@ static TString *createstrobj (lua_State *L, size_t totalsize, lu_byte tag,
   ts = gco2ts(o);
   ts->hash = h;
   ts->extra = 0;
+  ts->id = 0;
   return ts;
 }
 

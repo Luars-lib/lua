@@ -92,10 +92,10 @@ typedef enum {
 
 
 #define luaV_fastset(t,k,val,hres,f) \
-  (hres = (!ttistable(t) ? HNOTATABLE : f(hvalue(t), k, val)))
+  (hres = ((!ttistable(t) || isshared(hvalue(t))) ? HNOTATABLE : f(hvalue(t), k, val)))
 
 #define luaV_fastseti(t,k,val,hres) \
-  if (!ttistable(t)) hres = HNOTATABLE; \
+  if (!ttistable(t) || isshared(hvalue(t))) hres = HNOTATABLE; \
   else { luaH_fastseti(hvalue(t), k, val, hres); }
 
 
